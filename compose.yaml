@@ -1,0 +1,38 @@
+services:
+  # Initialize a new data directory once with: docker compose run --rm storagenode setup
+  storagenode:
+    image: "${STORJ_IMAGE:-jame8chien/storj:latest}"
+    build:
+      context: .
+      dockerfile: storagenode.Dockerfile
+      args:
+        BUILD_VERSION: "${STORJ_BUILD_VERSION:-}"
+        BUILD_COMMIT: "${STORJ_BUILD_COMMIT:-}"
+        BUILD_DATE: "${STORJ_BUILD_DATE:-}"
+    user: "${STORJ_UID:-1000}:${STORJ_GID:-1000}"
+    restart: unless-stopped
+    stop_grace_period: 5m
+    command:
+      - run
+      - --server.address=:28967
+      - --console.address=:14002
+      - --contact.external-address=${STORJ_ADDRESS:?Set STORJ_ADDRESS to the public hostname and port}
+      - --operator.wallet=${STORJ_WALLET:?Set STORJ_WALLET to the payout address}
+      - --operator.email=${STORJ_EMAIL:?Set STORJ_EMAIL to the operator email}
+      - --storage.allocated-disk-space=${STORJ_STORAGE:-1TB}
+    ports:
+      - "${STORJ_PORT:-28967}:28967/tcp"
+      - "${STORJ_PORT:-28967}:28967/udp"
+      - "127.0.0.1:${STORJ_DASHBOARD_PORT:-14002}:14002/tcp"
+    volumes:
+      - type: bind
+        source: "${STORJ_IDENTITY_DIR:?Set STORJ_IDENTITY_DIR to the node identity directory}"
+        target: /app/identity
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${STORJ_DATA_DIR:?Set STORJ_DATA_DIR to the node data directory}"
+        target: /app/config
+        bind:
+          create_host_path: false

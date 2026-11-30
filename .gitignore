@@ -52,3 +52,5 @@ node_modules/
 # go workspaces
 go.work
 go.work.sum
+
+.env
